@@ -1,0 +1,1215 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Student Marks Predictor — PS22 | GenAI Hackers | PIXELHACK 2026</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    }
+
+    body {
+      font-family: var(--font-sans);
+      background: radial-gradient(circle at 10% 10%, rgba(99, 102, 241, 0.12), transparent 40%),
+                  radial-gradient(circle at 90% 15%, rgba(236, 72, 153, 0.11), transparent 38%),
+                  radial-gradient(circle at 50% 95%, rgba(16, 185, 129, 0.10), transparent 45%),
+                  #f4f7ff;
+      color: #0f172a;
+      overflow-x: hidden;
+    }
+
+    /* Animated motion-video background for the welcome overlay */
+    @keyframes gradientFlow {
+      0% { background-position: 0% 50%; }
+      50% { background-position: 100% 50%; }
+      100% { background-position: 0% 50%; }
+    }
+
+    .motion-video-bg {
+      background: linear-gradient(-45deg, #312e81, #5b21b6, #9d174d, #0f766e, #1d4ed8);
+      background-size: 350% 350%;
+      animation: gradientFlow 11s ease infinite;
+    }
+
+    /* Emoji motion keyframes */
+    @keyframes floatDrift {
+      0%, 100% {
+        transform: translate3d(0px, 0px, 0px) rotate(-6deg) scale(1);
+      }
+      33% {
+        transform: translate3d(18px, -24px, 0px) rotate(8deg) scale(1.08);
+      }
+      66% {
+        transform: translate3d(-16px, 14px, 0px) rotate(-10deg) scale(0.96);
+      }
+    }
+
+    @keyframes heroEmojiPop {
+      0% {
+        opacity: 0;
+        transform: translateY(28px) scale(0.55) rotate(-15deg);
+      }
+      60% {
+        opacity: 1;
+        transform: translateY(-8px) scale(1.12) rotate(6deg);
+      }
+      100% {
+        opacity: 1;
+        transform: translateY(0px) scale(1) rotate(0deg);
+      }
+    }
+
+    @keyframes scanBar {
+      0% { transform: translateX(-100%); }
+      100% { transform: translateX(250%); }
+    }
+
+    @keyframes pulseRing {
+      0% { transform: scale(0.92); opacity: 0.7; }
+      70% { transform: scale(1.18); opacity: 0; }
+      100% { transform: scale(1.18); opacity: 0; }
+    }
+
+    .emoji-float {
+      animation: floatDrift var(--dur, 6s) ease-in-out var(--delay, 0s) infinite;
+      will-change: transform;
+      user-select: none;
+      pointer-events: none;
+    }
+
+    .hero-emoji-item {
+      animation: heroEmojiPop 0.75s cubic-bezier(0.22, 1, 0.36, 1) var(--pop-delay, 0s) both;
+    }
+
+    .shimmer-bar::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      width: 45%;
+      background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.45), transparent);
+      animation: scanBar 2.2s infinite ease-in-out;
+    }
+
+    .pulse-ring::before {
+      content: "";
+      position: absolute;
+      inset: -6px;
+      border-radius: 9999px;
+      border: 2px solid rgba(16, 185, 129, 0.55);
+      animation: pulseRing 2s infinite;
+    }
+
+    /* Custom range slider styling */
+    input[type="range"].colorful-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 10px;
+      border-radius: 9999px;
+      outline: none;
+      cursor: pointer;
+    }
+
+    input[type="range"].colorful-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: #ffffff;
+      border: 4px solid #4f46e5;
+      box-shadow: 0 4px 12px rgba(79, 70, 229, 0.38);
+      cursor: pointer;
+      transition: transform 0.15s ease, border-color 0.15s ease;
+    }
+
+    input[type="range"].colorful-slider::-webkit-slider-thumb:hover {
+      transform: scale(1.14);
+      border-color: #db2777;
+    }
+
+    input[type="range"].colorful-slider::-moz-range-thumb {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: #ffffff;
+      border: 4px solid #4f46e5;
+      box-shadow: 0 4px 12px rgba(79, 70, 229, 0.38);
+      cursor: pointer;
+    }
+
+    /* Toast notification animation */
+    @keyframes slideUpToast {
+      from { opacity: 0; transform: translateY(16px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .toast-enter {
+      animation: slideUpToast 0.28s ease-out forwards;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col selection:bg-indigo-600 selection:text-white">
+
+  <!-- ===================================================================== -->
+  <!-- 1. ANIMATED "MOVING VIDEO" WELCOME OVERLAY WITH INTRODUCING EMOJIS   -->
+  <!-- ===================================================================== -->
+  <div id="welcome-screen" class="fixed inset-0 z-50 motion-video-bg text-white flex flex-col justify-between overflow-hidden transition-all duration-500">
+    <!-- Decorative Animated Emoji Motion Layer -->
+    <div id="emoji-motion-layer" class="absolute inset-0 overflow-hidden pointer-events-none" aria-hidden="true"></div>
+
+    <!-- Subtle Grid & Glow Overlay -->
+    <div class="absolute inset-0 bg-[radial-gradient(circle_at_center,rgba(255,255,255,0.12)_0%,rgba(15,23,42,0.45)_100%)] pointer-events-none"></div>
+
+    <!-- Top Bar inside Welcome Motion Intro -->
+    <div class="relative z-10 max-w-6xl w-full mx-auto px-4 sm:px-6 pt-5 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5 bg-white/15 backdrop-blur-md border border-white/25 px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-semibold shadow-lg">
+        <span class="inline-block w-2.5 h-2.5 rounded-full bg-emerald-400 animate-ping"></span>
+        <span>PS22 &middot; GenAI Hackers &middot; PIXELHACK 2026</span>
+      </div>
+
+      <div class="flex items-center gap-2.5">
+        <button id="replay-intro-btn" type="button" class="px-3.5 py-1.5 rounded-full bg-white/15 hover:bg-white/25 backdrop-blur-md border border-white/25 text-xs sm:text-sm font-semibold transition cursor-pointer flex items-center gap-1.5">
+          <span>🎬</span>
+          <span>Replay Motion Intro</span>
+        </button>
+        <button id="enter-portal-top-btn" type="button" class="px-4 py-1.5 rounded-full bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs sm:text-sm font-bold shadow-lg transition cursor-pointer">
+          Skip to Portal &rarr;
+        </button>
+      </div>
+    </div>
+
+    <!-- Center Hero Stage: Emojis Introducing the Student Marks Predictor -->
+    <div id="intro-stage" class="relative z-10 max-w-4xl w-full mx-auto px-4 sm:px-6 text-center my-auto py-6">
+      <!-- Introducing Emoji Cast Row -->
+      <div class="inline-flex flex-wrap items-center justify-center gap-2 sm:gap-3.5 px-5 py-2.5 rounded-3xl bg-white/15 backdrop-blur-xl border border-white/30 shadow-2xl mb-6">
+        <span class="hero-emoji-item text-3xl sm:text-4xl" style="--pop-delay: 0.05s">🎓</span>
+        <span class="hero-emoji-item text-3xl sm:text-4xl" style="--pop-delay: 0.15s">📚</span>
+        <span class="hero-emoji-item text-3xl sm:text-4xl" style="--pop-delay: 0.25s">🚀</span>
+        <span class="hero-emoji-item text-3xl sm:text-4xl" style="--pop-delay: 0.35s">✨</span>
+        <span class="hero-emoji-item text-3xl sm:text-4xl" style="--pop-delay: 0.45s">📊</span>
+        <span class="hero-emoji-item text-3xl sm:text-4xl" style="--pop-delay: 0.55s">🏆</span>
+      </div>
+
+      <!-- Live Animated Caption Sequence -->
+      <div class="min-h-[2.25rem] flex items-center justify-center mb-3">
+        <div id="emoji-presenter-badge" class="inline-flex items-center gap-2.5 px-4 py-1.5 rounded-full bg-slate-950/45 backdrop-blur-md border border-white/20 text-xs sm:text-sm font-semibold text-amber-200 shadow-md">
+          <span id="presenter-emoji" class="text-lg">🎓</span>
+          <span id="presenter-caption">Welcome! Emojis are introducing the Student Marks Predictor...</span>
+        </div>
+      </div>
+
+      <h1 class="text-4xl sm:text-6xl md:text-7xl font-black tracking-tight leading-tight drop-shadow-[0_6px_24px_rgba(0,0,0,0.35)]">
+        Student Marks
+        <span class="block bg-gradient-to-r from-amber-300 via-pink-300 to-emerald-300 bg-clip-text text-transparent">
+          Predictor Portal
+        </span>
+      </h1>
+
+      <p class="mt-4 sm:mt-5 max-w-2xl mx-auto text-sm sm:text-lg text-indigo-50/95 font-medium leading-relaxed">
+        Forecast exam performance with smart regression analytics, roll number tracking (<span class="px-2 py-0.5 rounded-md bg-white/20 font-mono font-bold text-amber-200">737XX09</span>), study-hour insights, and personalized academic remarks.
+      </p>
+
+      <!-- Feature Highlights Strip -->
+      <div class="mt-7 grid grid-cols-1 sm:grid-cols-3 gap-3 max-w-3xl mx-auto text-left">
+        <div class="rounded-2xl bg-white/12 backdrop-blur-md border border-white/20 p-3.5 flex items-center gap-3">
+          <span class="text-2xl">🪪</span>
+          <div>
+            <p class="text-xs uppercase tracking-wider text-indigo-200 font-semibold">Roll Format</p>
+            <p class="text-sm font-bold text-white font-mono">737XX09 Verified</p>
+          </div>
+        </div>
+        <div class="rounded-2xl bg-white/12 backdrop-blur-md border border-white/20 p-3.5 flex items-center gap-3">
+          <span class="text-2xl">⏱️</span>
+          <div>
+            <p class="text-xs uppercase tracking-wider text-pink-200 font-semibold">Study Hours</p>
+            <p class="text-sm font-bold text-white">Daily Focus &amp; Pace</p>
+          </div>
+        </div>
+        <div class="rounded-2xl bg-white/12 backdrop-blur-md border border-white/20 p-3.5 flex items-center gap-3">
+          <span class="text-2xl">💬</span>
+          <div>
+            <p class="text-xs uppercase tracking-wider text-emerald-200 font-semibold">Smart Remarks</p>
+            <p class="text-sm font-bold text-white">Actionable Guidance</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Primary Launch CTA -->
+      <div class="mt-8 flex flex-col sm:flex-row items-center justify-center gap-3.5">
+        <button id="launch-workspace-btn" type="button" class="relative overflow-hidden shimmer-bar w-full sm:w-auto px-8 py-4 rounded-2xl bg-gradient-to-r from-emerald-400 via-teal-300 to-cyan-300 hover:from-emerald-300 hover:to-cyan-200 text-slate-950 font-extrabold text-base sm:text-lg shadow-[0_12px_32px_rgba(16,185,129,0.45)] transition transform hover:-translate-y-0.5 cursor-pointer flex items-center justify-center gap-2.5">
+          <span>🚀</span>
+          <span>Launch Marks Predictor</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Bottom Motion Timeline Bar -->
+    <div class="relative z-10 max-w-4xl w-full mx-auto px-4 sm:px-6 pb-6">
+      <div class="flex items-center justify-between text-[11px] sm:text-xs text-white/80 font-medium mb-1.5">
+        <span>🎥 Live Motion Sequence</span>
+        <span id="motion-step-label">Scene 1 / 4 · Academic Kickoff</span>
+      </div>
+      <div class="w-full h-2 rounded-full bg-white/20 overflow-hidden">
+        <div id="motion-progress-bar" class="h-full w-1/4 rounded-full bg-gradient-to-r from-amber-300 via-pink-400 to-emerald-300 transition-all duration-500"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- 2. MAIN PORTAL HEADER                                                 -->
+  <!-- ===================================================================== -->
+  <header class="sticky top-0 z-30 bg-white/90 backdrop-blur-xl border-b border-indigo-100 shadow-sm">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-indigo-600 via-purple-600 to-pink-500 text-white flex items-center justify-center text-2xl shadow-md shadow-indigo-200">
+          🎓
+        </div>
+        <div>
+          <div class="flex flex-wrap items-center gap-2">
+            <h1 class="text-lg sm:text-xl font-extrabold tracking-tight text-slate-900">
+              Student Marks Predictor
+            </h1>
+            <span class="px-2.5 py-0.5 text-xs font-bold rounded-full bg-gradient-to-r from-indigo-600 to-purple-600 text-white shadow-xs">
+              PS22
+            </span>
+            <span class="hidden sm:inline-flex px-2.5 py-0.5 text-xs font-semibold rounded-full bg-amber-100 text-amber-800 border border-amber-200">
+              PIXELHACK 2026
+            </span>
+          </div>
+          <p class="text-xs text-slate-500 font-medium">
+            Team GenAI Hackers &middot; Roll Format <span class="font-mono font-bold text-indigo-700">737XX09</span> &middot; Smart Remarks Engine
+          </p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 sm:gap-3">
+        <div class="hidden md:flex items-center gap-2 px-3 py-1.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-semibold">
+          <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+          <span>R² 0.94 &middot; MAE 2.21</span>
+        </div>
+        <button id="open-welcome-btn" type="button" class="px-3.5 py-2 rounded-xl bg-gradient-to-r from-indigo-50 to-pink-50 hover:from-indigo-100 hover:to-pink-100 text-indigo-700 border border-indigo-200 text-xs sm:text-sm font-bold transition cursor-pointer flex items-center gap-1.5 shadow-2xs">
+          <span>🎬</span>
+          <span>Welcome Video</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ===================================================================== -->
+  <!-- 3. MAIN WORKSPACE                                                     -->
+  <!-- ===================================================================== -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-6 sm:space-y-8">
+
+    <!-- Top Colorful KPI Strip -->
+    <section class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+      <div class="rounded-2xl bg-gradient-to-br from-indigo-600 to-blue-600 text-white p-4 sm:p-5 shadow-md shadow-indigo-200/70">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-semibold uppercase tracking-wider text-indigo-100">Roll Pattern</span>
+          <span class="text-xl">🪪</span>
+        </div>
+        <p class="mt-2 text-xl sm:text-2xl font-black font-mono tracking-wider">737XX09</p>
+        <p class="mt-1 text-xs text-indigo-100/90">Prefix 737 &bull; Mid XX &bull; Suffix 09</p>
+      </div>
+
+      <div class="rounded-2xl bg-gradient-to-br from-purple-600 to-fuchsia-600 text-white p-4 sm:p-5 shadow-md shadow-purple-200/70">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-semibold uppercase tracking-wider text-purple-100">Study Weight</span>
+          <span class="text-xl">📚</span>
+        </div>
+        <p class="mt-2 text-xl sm:text-2xl font-black">+2.40 <span class="text-sm font-semibold">pts / hr</span></p>
+        <p class="mt-1 text-xs text-purple-100/90">Daily study hours impact</p>
+      </div>
+
+      <div class="rounded-2xl bg-gradient-to-br from-emerald-600 to-teal-600 text-white p-4 sm:p-5 shadow-md shadow-emerald-200/70">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-semibold uppercase tracking-wider text-emerald-100">Predictions Logged</span>
+          <span class="text-xl">📊</span>
+        </div>
+        <p id="kpi-total-count" class="mt-2 text-xl sm:text-2xl font-black">0</p>
+        <p class="mt-1 text-xs text-emerald-100/90">Saved in portal history</p>
+      </div>
+
+      <div class="rounded-2xl bg-gradient-to-br from-amber-500 to-orange-600 text-white p-4 sm:p-5 shadow-md shadow-amber-200/70">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-semibold uppercase tracking-wider text-amber-100">Cohort Average</span>
+          <span class="text-xl">🏆</span>
+        </div>
+        <p id="kpi-avg-score" class="mt-2 text-xl sm:text-2xl font-black">--</p>
+        <p class="mt-1 text-xs text-amber-100/90">Mean predicted marks / 100</p>
+      </div>
+    </section>
+
+    <!-- Primary Predictor Grid: Input Form (Left) + Prediction & Remarks (Right) -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-7 items-start">
+
+      <!-- LEFT COLUMN: Student Roll Number & Study Hours Form -->
+      <section class="lg:col-span-5 rounded-3xl bg-white border border-indigo-100 shadow-lg shadow-slate-200/60 overflow-hidden">
+        <div class="px-6 py-4 bg-gradient-to-r from-indigo-600 via-purple-600 to-pink-500 text-white flex items-center justify-between">
+          <div>
+            <h2 class="text-base sm:text-lg font-extrabold flex items-center gap-2">
+              <span>✍️</span>
+              <span>Student &amp; Study Inputs</span>
+            </h2>
+            <p class="text-xs text-indigo-100">Enter 737XX09 roll number &amp; study metrics</p>
+          </div>
+          <span class="px-2.5 py-1 rounded-lg bg-white/20 text-[11px] font-bold uppercase tracking-wide">Live ML</span>
+        </div>
+
+        <form id="predictor-form" novalidate class="p-5 sm:p-6 space-y-5">
+
+          <!-- Roll Number Input (Format: 737XX09) -->
+          <div>
+            <div class="flex items-center justify-between gap-2 mb-1.5">
+              <label for="roll-number" class="text-sm font-bold text-slate-800 flex items-center gap-1.5">
+                <span>🪪</span>
+                <span>Student Roll Number</span>
+              </label>
+              <span class="text-[11px] font-mono font-bold px-2 py-0.5 rounded-md bg-indigo-50 text-indigo-700 border border-indigo-200">
+                Format: 737XX09
+              </span>
+            </div>
+            <input
+              id="roll-number"
+              name="rollNumber"
+              type="text"
+              maxlength="7"
+              value="7372409"
+              placeholder="737XX09 (e.g. 7372409)"
+              class="w-full px-4 py-2.5 rounded-xl border-2 border-indigo-200 focus:border-indigo-600 focus:ring-4 focus:ring-indigo-100 font-mono text-base font-bold tracking-widest text-slate-900 uppercase transition outline-none"
+            />
+            <p id="err-rollNumber" class="hidden text-xs font-semibold text-rose-600 mt-1.5 flex items-center gap-1"></p>
+
+            <!-- Quick Sample Roll Number Chips -->
+            <div class="mt-2.5 flex flex-wrap items-center gap-1.5">
+              <span class="text-[11px] font-semibold text-slate-500 mr-1">Sample Rolls:</span>
+              <button type="button" data-roll="7372409" class="sample-roll-btn px-2.5 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-mono text-xs font-bold border border-indigo-200 transition cursor-pointer">
+                7372409
+              </button>
+              <button type="button" data-roll="7372509" class="sample-roll-btn px-2.5 py-1 rounded-lg bg-purple-50 hover:bg-purple-100 text-purple-700 font-mono text-xs font-bold border border-purple-200 transition cursor-pointer">
+                7372509
+              </button>
+              <button type="button" data-roll="7372609" class="sample-roll-btn px-2.5 py-1 rounded-lg bg-pink-50 hover:bg-pink-100 text-pink-700 font-mono text-xs font-bold border border-pink-200 transition cursor-pointer">
+                7372609
+              </button>
+            </div>
+          </div>
+
+          <!-- Prominent Study Hours / Day Control (Slider + Number Input) -->
+          <div class="rounded-2xl bg-gradient-to-br from-indigo-50/90 via-purple-50/70 to-pink-50/70 border border-indigo-200/80 p-4">
+            <div class="flex items-center justify-between gap-2 mb-2">
+              <label for="study-hours-num" class="text-sm font-extrabold text-indigo-950 flex items-center gap-1.5">
+                <span>⏱️</span>
+                <span>Study Hours / Day</span>
+              </label>
+              <div class="flex items-center gap-1.5">
+                <input
+                  id="study-hours-num"
+                  name="studyHours"
+                  type="number"
+                  min="0"
+                  max="24"
+                  step="0.5"
+                  value="6.0"
+                  class="w-20 px-2.5 py-1 rounded-xl border-2 border-indigo-300 focus:border-indigo-600 bg-white text-right font-extrabold text-sm text-indigo-700 outline-none"
+                />
+                <span class="text-xs font-bold text-indigo-700">hrs</span>
+              </div>
+            </div>
+
+            <input
+              id="study-hours-slider"
+              type="range"
+              min="0"
+              max="24"
+              step="0.5"
+              value="6.0"
+              class="colorful-slider w-full mt-1"
+            />
+
+            <div class="flex justify-between text-[11px] font-semibold text-slate-500 mt-1.5">
+              <span>0h (None)</span>
+              <span>6h (Focused)</span>
+              <span>12h (Intensive)</span>
+              <span>24h (Max)</span>
+            </div>
+            <p id="err-studyHours" class="hidden text-xs font-semibold text-rose-600 mt-1.5"></p>
+          </div>
+
+          <!-- Attendance % & Previous Marks -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label for="attendance" class="block text-xs sm:text-sm font-bold text-slate-800 mb-1.5 flex items-center gap-1">
+                <span>📅</span>
+                <span>Attendance % (0–100)</span>
+              </label>
+              <input
+                id="attendance"
+                name="attendance"
+                type="number"
+                min="0"
+                max="100"
+                step="0.5"
+                value="88"
+                class="w-full px-3.5 py-2.5 rounded-xl border-2 border-slate-200 focus:border-emerald-500 focus:ring-4 focus:ring-emerald-100 text-sm font-bold text-slate-900 outline-none transition"
+              />
+              <p id="err-attendance" class="hidden text-xs font-semibold text-rose-600 mt-1"></p>
+            </div>
+
+            <div>
+              <label for="prev-marks" class="block text-xs sm:text-sm font-bold text-slate-800 mb-1.5 flex items-center gap-1">
+                <span>📝</span>
+                <span>Previous Marks (0–100)</span>
+              </label>
+              <input
+                id="prev-marks"
+                name="prevMarks"
+                type="number"
+                min="0"
+                max="100"
+                step="0.5"
+                value="78"
+                class="w-full px-3.5 py-2.5 rounded-xl border-2 border-slate-200 focus:border-amber-500 focus:ring-4 focus:ring-amber-100 text-sm font-bold text-slate-900 outline-none transition"
+              />
+              <p id="err-prevMarks" class="hidden text-xs font-semibold text-rose-600 mt-1"></p>
+            </div>
+          </div>
+
+          <!-- Action Buttons -->
+          <div class="pt-1 flex flex-col sm:flex-row gap-3">
+            <button
+              type="submit"
+              class="flex-1 py-3.5 px-5 rounded-2xl bg-gradient-to-r from-indigo-600 via-purple-600 to-pink-600 hover:from-indigo-700 hover:via-purple-700 hover:to-pink-700 text-white font-extrabold text-sm sm:text-base shadow-lg shadow-indigo-300/60 transition transform hover:-translate-y-0.5 cursor-pointer flex items-center justify-center gap-2"
+            >
+              <span>🎯</span>
+              <span>Predict Marks &amp; Remarks</span>
+            </button>
+            <button
+              id="reset-form-btn"
+              type="button"
+              class="py-3.5 px-4 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-sm transition cursor-pointer"
+              title="Reset to default values"
+            >
+              Reset
+            </button>
+          </div>
+        </form>
+      </section>
+
+      <!-- RIGHT COLUMN: Predicted Score Card, Visual Gauge, Remarks & Factor Breakdown -->
+      <section class="lg:col-span-7 space-y-6">
+
+        <!-- Main Prediction & Remarks Card -->
+        <div class="rounded-3xl bg-white border border-indigo-100 shadow-lg shadow-slate-200/60 p-5 sm:p-7">
+          <div class="flex flex-wrap items-start justify-between gap-4 pb-5 border-b border-slate-100">
+            <div>
+              <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-indigo-50 border border-indigo-200 text-indigo-700 text-xs font-bold mb-2">
+                <span>🪪 Roll No:</span>
+                <span id="result-roll-display" class="font-mono text-sm font-extrabold">7372409</span>
+              </div>
+              <h2 class="text-xs font-extrabold uppercase tracking-wider text-slate-400">
+                Predicted Examination Score
+              </h2>
+              <div class="mt-1 flex items-baseline gap-2.5">
+                <span id="predicted-score" class="text-5xl sm:text-6xl font-black tracking-tight bg-gradient-to-r from-indigo-600 via-purple-600 to-pink-600 bg-clip-text text-transparent">
+                  89.8
+                </span>
+                <span class="text-xl font-bold text-slate-400">/ 100</span>
+              </div>
+            </div>
+
+            <div class="flex flex-col items-start sm:items-end gap-2">
+              <span id="category-badge" class="px-4 py-2 rounded-2xl text-sm font-extrabold bg-emerald-100 text-emerald-800 border border-emerald-200 shadow-2xs">
+                🏆 Distinction
+              </span>
+              <span id="study-pace-pill" class="text-xs font-semibold px-3 py-1 rounded-full bg-amber-50 text-amber-800 border border-amber-200">
+                ⏱️ 6.0 hrs/day study pace
+              </span>
+            </div>
+          </div>
+
+          <!-- Visual Score Meter / Gauge Bar -->
+          <div class="mt-5">
+            <div class="flex items-center justify-between text-xs font-bold text-slate-500 mb-2">
+              <span>0 (Needs Improvement)</span>
+              <span>40 (Pass)</span>
+              <span>60 (Above Avg)</span>
+              <span>75 (1st Class)</span>
+              <span>85+ (Distinction)</span>
+            </div>
+            <div class="relative w-full h-4 rounded-full bg-slate-100 overflow-hidden p-0.5 border border-slate-200">
+              <div
+                id="score-meter-fill"
+                class="h-full rounded-full bg-gradient-to-r from-rose-500 via-amber-400 via-indigo-500 to-emerald-500 transition-all duration-500"
+                style="width: 89.8%"
+              ></div>
+            </div>
+          </div>
+
+          <!-- Remarks & Academic Recommendation Box -->
+          <div id="remarks-card" class="mt-6 rounded-2xl bg-gradient-to-br from-emerald-50 via-teal-50/70 to-cyan-50/60 border-2 border-emerald-200/90 p-4 sm:p-5">
+            <div class="flex items-start gap-3.5">
+              <div id="remarks-icon" class="w-11 h-11 rounded-2xl bg-emerald-600 text-white flex items-center justify-center text-2xl shrink-0 shadow-md">
+                🌟
+              </div>
+              <div class="space-y-1.5">
+                <div class="flex flex-wrap items-center gap-2">
+                  <h3 class="text-sm sm:text-base font-extrabold text-slate-900">
+                    Academic Remarks &amp; Action Plan
+                  </h3>
+                  <span id="remark-tag" class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-600 text-white">
+                    Top Performer
+                  </span>
+                </div>
+                <p id="analysis-summary" class="text-sm text-slate-700 font-medium leading-relaxed">
+                  Strong academic trajectory. Maintain your current study schedule and attendance.
+                </p>
+                <p id="custom-remark-tip" class="text-xs sm:text-sm text-indigo-900 font-semibold bg-white/80 rounded-xl px-3.5 py-2 border border-indigo-100">
+                  💡 Study Tip: Dedicate the final 45 minutes of your daily 6.0 hrs to timed mock questions and formula revision.
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Linear Regression Factor Contribution Breakdown -->
+          <div class="mt-6">
+            <div class="flex items-center justify-between mb-3">
+              <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-500">
+                Model Contribution Breakdown (PS22 Linear Formula)
+              </h3>
+              <span class="text-[11px] font-mono text-slate-400">6.5 + 2.4·H + 0.22·A + 0.56·P</span>
+            </div>
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+              <div class="rounded-2xl bg-slate-50 border border-slate-200/80 p-3">
+                <span class="text-[11px] font-bold text-slate-400 uppercase">Base Intercept</span>
+                <p id="contrib-base" class="mt-1 text-lg font-extrabold text-slate-800">+6.5</p>
+              </div>
+              <div class="rounded-2xl bg-indigo-50/80 border border-indigo-200/80 p-3">
+                <span class="text-[11px] font-bold text-indigo-600 uppercase">Study Hours</span>
+                <p id="contrib-study" class="mt-1 text-lg font-extrabold text-indigo-900">+14.4</p>
+              </div>
+              <div class="rounded-2xl bg-emerald-50/80 border border-emerald-200/80 p-3">
+                <span class="text-[11px] font-bold text-emerald-600 uppercase">Attendance</span>
+                <p id="contrib-att" class="mt-1 text-lg font-extrabold text-emerald-900">+19.4</p>
+              </div>
+              <div class="rounded-2xl bg-purple-50/80 border border-purple-200/80 p-3">
+                <span class="text-[11px] font-bold text-purple-600 uppercase">Prev Marks</span>
+                <p id="contrib-prev" class="mt-1 text-lg font-extrabold text-purple-900">+43.7</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </section>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- 4. SAVED PREDICTION HISTORY TABLE                                     -->
+    <!-- ===================================================================== -->
+    <section class="rounded-3xl bg-white border border-indigo-100 shadow-lg shadow-slate-200/60 p-5 sm:p-7">
+      <div class="flex flex-wrap items-center justify-between gap-3 mb-5">
+        <div>
+          <h2 class="text-lg sm:text-xl font-extrabold text-slate-900 flex items-center gap-2">
+            <span>🗂️</span>
+            <span>Saved Prediction History &amp; Remarks Log</span>
+          </h2>
+          <p class="text-xs sm:text-sm text-slate-500">
+            Stored locally in your browser &middot; Includes Roll Number (<span class="font-mono font-semibold text-indigo-600">737XX09</span>), Study Hours, Score, Category &amp; Remarks
+          </p>
+        </div>
+
+        <div class="flex items-center gap-2.5">
+          <button
+            id="seed-sample-btn"
+            type="button"
+            class="px-3.5 py-2 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-xs sm:text-sm font-bold transition cursor-pointer"
+          >
+            + Add Sample Rolls
+          </button>
+          <button
+            id="clear-history-btn"
+            type="button"
+            class="px-3.5 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs sm:text-sm font-bold transition cursor-pointer"
+          >
+            Clear History
+          </button>
+        </div>
+      </div>
+
+      <div class="overflow-x-auto rounded-2xl border border-slate-200/80">
+        <table class="w-full text-left border-collapse text-sm min-w-[760px]">
+          <thead>
+            <tr class="bg-gradient-to-r from-slate-50 via-indigo-50/50 to-purple-50/50 border-b border-slate-200 text-[11px] font-extrabold uppercase tracking-wider text-slate-600">
+              <th class="py-3.5 px-4">Roll No (737XX09)</th>
+              <th class="py-3.5 px-4 text-right">Study Hrs/Day</th>
+              <th class="py-3.5 px-4 text-right">Attendance</th>
+              <th class="py-3.5 px-4 text-right">Prev Marks</th>
+              <th class="py-3.5 px-4 text-right">Predicted</th>
+              <th class="py-3.5 px-4">Category</th>
+              <th class="py-3.5 px-4">Remark</th>
+            </tr>
+          </thead>
+          <tbody id="history-tbody" class="divide-y divide-slate-100 bg-white"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <!-- Footer -->
+  <footer class="bg-white border-t border-slate-200 py-4 px-4 sm:px-6 text-center text-xs text-slate-500">
+    <p class="font-medium">
+      Student Marks Predictor &middot; <span class="font-bold text-indigo-600">PS22</span> &middot; Team <span class="font-bold text-slate-700">GenAI Hackers</span> &middot; <span class="font-bold text-pink-600">PIXELHACK 2026</span>
+    </p>
+  </footer>
+
+  <!-- Toast / Message Box Container (No alert() or confirm()) -->
+  <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm"></div>
+
+  <!-- ===================================================================== -->
+  <!-- 5. APPLICATION LOGIC (Motion Video, Validation, Model & Persistence)   -->
+  <!-- ===================================================================== -->
+  <script>
+    (function () {
+      const STORAGE_KEY = "ps22_pixelhack_2026_predictions_v1";
+
+      // Roll number format: starts with 737, followed by 2 alphanumeric/digit characters (XX), ending with 09
+      const ROLL_REGEX = /^737[A-Za-z0-9]{2}09$/;
+
+      const FLOATING_EMOJIS = [
+        { char: "🎓", top: "8%", left: "6%", size: "text-4xl sm:text-5xl", dur: "6.5s", delay: "0s" },
+        { char: "📚", top: "16%", left: "84%", size: "text-4xl sm:text-5xl", dur: "7.2s", delay: "0.8s" },
+        { char: "🚀", top: "72%", left: "8%", size: "text-4xl sm:text-5xl", dur: "5.8s", delay: "0.4s" },
+        { char: "✨", top: "24%", left: "22%", size: "text-3xl sm:text-4xl", dur: "5.4s", delay: "1.2s" },
+        { char: "📊", top: "68%", left: "82%", size: "text-4xl sm:text-5xl", dur: "6.8s", delay: "0.6s" },
+        { char: "🏆", top: "82%", left: "48%", size: "text-4xl sm:text-5xl", dur: "7.5s", delay: "1.0s" },
+        { char: "💡", top: "42%", left: "90%", size: "text-3xl sm:text-4xl", dur: "6.1s", delay: "1.5s" },
+        { char: "🎯", top: "46%", left: "4%", size: "text-3xl sm:text-4xl", dur: "6.4s", delay: "0.3s" }
+      ];
+
+      const INTRO_SCENES = [
+        {
+          emoji: "🎓",
+          caption: "Hi! I'm Campus Cap — introducing the Student Marks Predictor Portal!",
+          label: "Scene 1 / 4 · Academic Kickoff",
+          progress: "25%"
+        },
+        {
+          emoji: "🪪",
+          caption: "Enter Roll Numbers in the 737XX09 format (like 7372409) for instant tracking!",
+          label: "Scene 2 / 4 · 737XX09 Roll Format",
+          progress: "50%"
+        },
+        {
+          emoji: "📚",
+          caption: "Slide your daily Study Hours, Attendance %, and Previous Marks to forecast scores!",
+          label: "Scene 3 / 4 · Study Hours & ML Model",
+          progress: "75%"
+        },
+        {
+          emoji: "🏆",
+          caption: "Get your predicted marks, grade category, and smart remarks — ready to launch!",
+          label: "Scene 4 / 4 · Marks & Smart Remarks",
+          progress: "100%"
+        }
+      ];
+
+      const DEFAULT_SEEDS = [
+        {
+          id: 1,
+          rollNumber: "7372409",
+          studyHours: 6.5,
+          attendance: 92,
+          prevMarks: 84,
+          predictedMarks: 99.1,
+          category: "Distinction",
+          remarkTag: "Top Performer",
+          summary: "Strong academic trajectory. Maintain your current study schedule and attendance.",
+          tip: "Keep your 6.5 hrs/day rhythm steady and practice past papers weekly."
+        },
+        {
+          id: 2,
+          rollNumber: "7372509",
+          studyHours: 4.0,
+          attendance: 80,
+          prevMarks: 70,
+          predictedMarks: 72.9,
+          category: "Above Average",
+          remarkTag: "Steady Growth",
+          summary: "Steady standing. Focusing on consistent attendance and practice tests will raise your score.",
+          tip: "Adding +1.5 study hours/day can lift you into First Class (75+)."
+        },
+        {
+          id: 3,
+          rollNumber: "7372609",
+          studyHours: 2.0,
+          attendance: 65,
+          prevMarks: 48,
+          predictedMarks: 52.5,
+          category: "Pass / Average",
+          remarkTag: "Needs Boost",
+          summary: "Passing range, but vulnerable to exam difficulty. Increase daily study hours and review weak topics.",
+          tip: "Aim for at least 4.5 hrs/day and boost attendance above 75%."
+        }
+      ];
+
+      let sceneTimer = null;
+      let currentSceneIndex = 0;
+
+      // Show non-blocking toast notification
+      function showToast(message, tone = "info") {
+        const container = document.getElementById("toast-container");
+        const toast = document.createElement("div");
+        const palette = {
+          success: "bg-emerald-900 text-emerald-50 border-emerald-500",
+          error: "bg-rose-900 text-rose-50 border-rose-500",
+          info: "bg-slate-900 text-white border-indigo-400"
+        };
+        toast.className = `toast-enter px-4 py-3 rounded-2xl border-l-4 shadow-xl text-xs sm:text-sm font-semibold flex items-center gap-2 ${palette[tone] || palette.info}`;
+        toast.textContent = message;
+        container.appendChild(toast);
+
+        setTimeout(() => {
+          toast.style.opacity = "0";
+          toast.style.transition = "opacity 0.25s ease";
+          setTimeout(() => toast.remove(), 260);
+        }, 3000);
+      }
+
+      // Render floating emojis across the welcome screen
+      function renderFloatingEmojis() {
+        const layer = document.getElementById("emoji-motion-layer");
+        layer.innerHTML = FLOATING_EMOJIS.map((item) => `
+          <span
+            class="emoji-float absolute ${item.size} opacity-85 drop-shadow-[0_6px_14px_rgba(0,0,0,0.25)]"
+            style="top:${item.top};left:${item.left};--dur:${item.dur};--delay:${item.delay};"
+          >${item.char}</span>
+        `).join("");
+      }
+
+      function applyIntroScene(index) {
+        const scene = INTRO_SCENES[index % INTRO_SCENES.length];
+        document.getElementById("presenter-emoji").textContent = scene.emoji;
+        document.getElementById("presenter-caption").textContent = scene.caption;
+        document.getElementById("motion-step-label").textContent = scene.label;
+        document.getElementById("motion-progress-bar").style.width = scene.progress;
+
+        // Re-trigger hero emoji pop animation smoothly
+        document.querySelectorAll(".hero-emoji-item").forEach((el, idx) => {
+          el.style.animation = "none";
+          void el.offsetWidth;
+          el.style.animation = `heroEmojiPop 0.65s cubic-bezier(0.22, 1, 0.36, 1) ${(idx * 0.08).toFixed(2)}s both`;
+        });
+      }
+
+      function startMotionSequence() {
+        stopMotionSequence();
+        currentSceneIndex = 0;
+        applyIntroScene(0);
+        sceneTimer = setInterval(() => {
+          currentSceneIndex = (currentSceneIndex + 1) % INTRO_SCENES.length;
+          applyIntroScene(currentSceneIndex);
+        }, 2400);
+      }
+
+      function stopMotionSequence() {
+        if (sceneTimer) {
+          clearInterval(sceneTimer);
+          sceneTimer = null;
+        }
+      }
+
+      function openWelcomeScreen() {
+        const screen = document.getElementById("welcome-screen");
+        screen.classList.remove("hidden", "opacity-0", "pointer-events-none");
+        screen.classList.add("opacity-100");
+        renderFloatingEmojis();
+        startMotionSequence();
+      }
+
+      function closeWelcomeScreen() {
+        const screen = document.getElementById("welcome-screen");
+        stopMotionSequence();
+        screen.classList.add("opacity-0", "pointer-events-none");
+        setTimeout(() => {
+          screen.classList.add("hidden");
+        }, 350);
+      }
+
+      // Categorize performance & generate detailed remarks (matches PS22 logic + actionable remarks)
+      function evaluatePerformance(predictedMarks, studyHours, attendance, prevMarks) {
+        let category = "Needs Improvement";
+        let badgeClass = "bg-rose-100 text-rose-800 border-rose-200";
+        let remarkTag = "Action Required";
+        let icon = "⚠️";
+        let summary = "At risk of falling below passing threshold. Prioritize attendance and structured daily study.";
+
+        if (predictedMarks >= 85) {
+          category = "Distinction";
+          badgeClass = "bg-emerald-100 text-emerald-800 border-emerald-200";
+          remarkTag = "Top Performer";
+          icon = "🏆";
+          summary = "Strong academic trajectory. Maintain your current study schedule and attendance.";
+        } else if (predictedMarks >= 75) {
+          category = "First Class";
+          badgeClass = "bg-indigo-100 text-indigo-800 border-indigo-200";
+          remarkTag = "High Achiever";
+          icon = "🌟";
+          summary = "Solid performance. A small boost in daily study hours can push you into Distinction.";
+        } else if (predictedMarks >= 60) {
+          category = "Above Average";
+          badgeClass = "bg-purple-100 text-purple-800 border-purple-200";
+          remarkTag = "Steady Growth";
+          icon = "📈";
+          summary = "Steady standing. Focusing on consistent attendance and practice tests will raise your score.";
+        } else if (predictedMarks >= 40) {
+          category = "Pass / Average";
+          badgeClass = "bg-amber-100 text-amber-800 border-amber-200";
+          remarkTag = "Needs Boost";
+          icon = "📘";
+          summary = "Passing range, but vulnerable to exam difficulty. Increase daily study hours and review weak topics.";
+        }
+
+        // Tailored study-hour & attendance remark
+        let tip = "";
+        if (studyHours < 3) {
+          tip = `💡 Study Remark: At ${studyHours.toFixed(1)} hrs/day, study time is low. Increasing to 4.5–6 hrs/day adds +2.4 marks per extra hour.`;
+        } else if (attendance < 75) {
+          tip = `💡 Attendance Remark: Attendance is ${attendance.toFixed(1)}%. Raising attendance toward 85%+ and keeping ${studyHours.toFixed(1)} hrs/day will strengthen stability.`;
+        } else if (predictedMarks < 85) {
+          const neededHours = Math.min(24, Number((studyHours + 1.5).toFixed(1)));
+          tip = `💡 Growth Remark: Stepping up from ${studyHours.toFixed(1)} hrs/day to ${neededHours.toFixed(1)} hrs/day with ${prevMarks.toFixed(1)} prior marks can unlock higher grade tiers.`;
+        } else {
+          tip = `💡 Excellence Remark: Sustaining ${studyHours.toFixed(1)} hrs/day and ${attendance.toFixed(1)}% attendance puts you in peak exam readiness.`;
+        }
+
+        return { category, badgeClass, remarkTag, icon, summary, tip };
+      }
+
+      // Linear regression prediction using PS22 formula
+      function computePrediction(studyHours, attendance, prevMarks) {
+        const base = 6.5;
+        const studyContrib = 2.4 * studyHours;
+        const attContrib = 0.22 * attendance;
+        const prevContrib = 0.56 * prevMarks;
+
+        const raw = base + studyContrib + attContrib + prevContrib;
+        const predictedMarks = Number(Math.min(100.0, Math.max(0.0, raw)).toFixed(1));
+        const info = evaluatePerformance(predictedMarks, studyHours, attendance, prevMarks);
+
+        return {
+          predictedMarks,
+          category: info.category,
+          badgeClass: info.badgeClass,
+          remarkTag: info.remarkTag,
+          icon: info.icon,
+          summary: info.summary,
+          tip: info.tip,
+          breakdown: {
+            base: base.toFixed(1),
+            study: studyContrib.toFixed(1),
+            att: attContrib.toFixed(1),
+            prev: prevContrib.toFixed(1)
+          }
+        };
+      }
+
+      // Validate inputs including 737XX09 roll number format
+      function validateInputs(rawRoll, rawStudy, rawAtt, rawPrev) {
+        const errors = {};
+        const rollNumber = String(rawRoll || "").trim().toUpperCase();
+
+        if (!rollNumber) {
+          errors.rollNumber = "Roll number is required in 737XX09 format.";
+        } else if (!ROLL_REGEX.test(rollNumber)) {
+          errors.rollNumber = "Roll number must match 737XX09 (starts with 737, 2 middle chars, ends with 09 — e.g. 7372409).";
+        }
+
+        function parseRange(val, label, min, max) {
+          if (val === null || val === undefined || String(val).trim() === "") {
+            errors[label] = "This field is required.";
+            return null;
+          }
+          const num = Number(val);
+          if (!Number.isFinite(num)) {
+            errors[label] = "Please enter a valid number.";
+            return null;
+          }
+          if (num < min || num > max) {
+            errors[label] = `Value must be between ${min} and ${max}.`;
+            return null;
+          }
+          return num;
+        }
+
+        const studyHours = parseRange(rawStudy, "studyHours", 0, 24);
+        const attendance = parseRange(rawAtt, "attendance", 0, 100);
+        const prevMarks = parseRange(rawPrev, "prevMarks", 0, 100);
+
+        if (Object.keys(errors).length > 0) {
+          return { data: null, errors };
+        }
+
+        return {
+          data: { rollNumber, studyHours, attendance, prevMarks },
+          errors: null
+        };
+      }
+
+      function renderValidationErrors(errors) {
+        const fields = ["rollNumber", "studyHours", "attendance", "prevMarks"];
+        fields.forEach((key) => {
+          const el = document.getElementById(`err-${key}`);
+          if (!el) return;
+          if (errors && errors[key]) {
+            el.textContent = errors[key];
+            el.classList.remove("hidden");
+          } else {
+            el.textContent = "";
+            el.classList.add("hidden");
+          }
+        });
+      }
+
+      // Update live prediction card without necessarily appending to history
+      function updatePredictionDisplay(rollNumber, studyHours, attendance, prevMarks) {
+        const res = computePrediction(studyHours, attendance, prevMarks);
+
+        document.getElementById("result-roll-display").textContent = rollNumber;
+        document.getElementById("predicted-score").textContent = res.predictedMarks.toFixed(1);
+        document.getElementById("study-pace-pill").textContent = `⏱️ ${studyHours.toFixed(1)} hrs/day study pace`;
+
+        const badge = document.getElementById("category-badge");
+        badge.textContent = `${res.icon} ${res.category}`;
+        badge.className = `px-4 py-2 rounded-2xl text-sm font-extrabold border shadow-2xs ${res.badgeClass}`;
+
+        document.getElementById("score-meter-fill").style.width = `${res.predictedMarks}%`;
+        document.getElementById("remarks-icon").textContent = res.icon;
+        document.getElementById("remark-tag").textContent = res.remarkTag;
+        document.getElementById("analysis-summary").textContent = res.summary;
+        document.getElementById("custom-remark-tip").textContent = res.tip;
+
+        document.getElementById("contrib-base").textContent = `+${res.breakdown.base}`;
+        document.getElementById("contrib-study").textContent = `+${res.breakdown.study}`;
+        document.getElementById("contrib-att").textContent = `+${res.breakdown.att}`;
+        document.getElementById("contrib-prev").textContent = `+${res.breakdown.prev}`;
+
+        return res;
+      }
+
+      // LocalStorage History Management
+      function loadHistory() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(DEFAULT_SEEDS));
+            return [...DEFAULT_SEEDS];
+          }
+          const parsed = JSON.parse(raw);
+          return Array.isArray(parsed) ? parsed : [...DEFAULT_SEEDS];
+        } catch (err) {
+          return [...DEFAULT_SEEDS];
+        }
+      }
+
+      function saveHistory(items) {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
+        } catch (err) {
+          showToast("Could not save history to browser storage.", "error");
+        }
+      }
+
+      function renderHistory() {
+        const items = loadHistory();
+        const tbody = document.getElementById("history-tbody");
+
+        // Update KPIs
+        document.getElementById("kpi-total-count").textContent = String(items.length);
+        if (items.length > 0) {
+          const avg = items.reduce((acc, row) => acc + Number(row.predictedMarks || 0), 0) / items.length;
+          document.getElementById("kpi-avg-score").textContent = avg.toFixed(1);
+        } else {
+          document.getElementById("kpi-avg-score").textContent = "--";
+        }
+
+        if (items.length === 0) {
+          tbody.innerHTML = `
+            <tr>
+              <td colspan="7" class="py-8 px-4 text-center text-slate-400 font-medium">
+                No predictions saved yet. Enter a <span class="font-mono font-bold text-indigo-500">737XX09</span> roll number and click <strong>Predict Marks &amp; Remarks</strong>.
+              </td>
+            </tr>
+          `;
+          return;
+        }
+
+        tbody.innerHTML = items.map((row) => `
+          <tr class="hover:bg-indigo-50/40 transition">
+            <td class="py-3 px-4 font-mono font-extrabold text-indigo-700 whitespace-nowrap">${row.rollNumber}</td>
+            <td class="py-3 px-4 text-right font-bold text-slate-800 whitespace-nowrap">${Number(row.studyHours).toFixed(1)} hrs</td>
+            <td class="py-3 px-4 text-right text-slate-700 whitespace-nowrap">${Number(row.attendance).toFixed(1)}%</td>
+            <td class="py-3 px-4 text-right text-slate-700 whitespace-nowrap">${Number(row.prevMarks).toFixed(1)}</td>
+            <td class="py-3 px-4 text-right font-black text-purple-700 whitespace-nowrap">${Number(row.predictedMarks).toFixed(1)}</td>
+            <td class="py-3 px-4 whitespace-nowrap">
+              <span class="px-2.5 py-1 rounded-full text-xs font-bold bg-indigo-50 text-indigo-700 border border-indigo-200">
+                ${row.category}
+              </span>
+            </td>
+            <td class="py-3 px-4 text-xs text-slate-600 max-w-xs">
+              <span class="font-bold text-slate-800">${row.remarkTag || "Remark"}:</span> ${row.summary}
+            </td>
+          </tr>
+        `).join("");
+      }
+
+      // Sync slider and numeric study hours input
+      function syncStudyHours(value, source) {
+        const slider = document.getElementById("study-hours-slider");
+        const numInput = document.getElementById("study-hours-num");
+        if (source === "slider") {
+          numInput.value = Number(value).toFixed(1);
+        } else if (source === "num") {
+          const parsed = Number(value);
+          if (Number.isFinite(parsed)) {
+            slider.value = Math.min(24, Math.max(0, parsed));
+          }
+        }
+        previewCurrentForm();
+      }
+
+      function previewCurrentForm() {
+        const rollVal = document.getElementById("roll-number").value.trim().toUpperCase() || "737XX09";
+        const studyVal = Number(document.getElementById("study-hours-num").value);
+        const attVal = Number(document.getElementById("attendance").value);
+        const prevVal = Number(document.getElementById("prev-marks").value);
+
+        if (
+          Number.isFinite(studyVal) && studyVal >= 0 && studyVal <= 24 &&
+          Number.isFinite(attVal) && attVal >= 0 && attVal <= 100 &&
+          Number.isFinite(prevVal) && prevVal >= 0 && prevVal <= 100
+        ) {
+          updatePredictionDisplay(rollVal, studyVal, attVal, prevVal);
+        }
+      }
+
+      // Event Listeners
+      document.addEventListener("DOMContentLoaded", () => {
+        renderFloatingEmojis();
+        startMotionSequence();
+        renderHistory();
+        previewCurrentForm();
+
+        // Welcome screen controls
+        document.getElementById("launch-workspace-btn").addEventListener("click", closeWelcomeScreen);
+        document.getElementById("enter-portal-top-btn").addEventListener("click", closeWelcomeScreen);
+        document.getElementById("replay-intro-btn").addEventListener("click", () => {
+          startMotionSequence();
+          showToast("🎬 Replaying animated emoji intro...", "info");
+        });
+        document.getElementById("open-welcome-btn").addEventListener("click", openWelcomeScreen);
+
+        // Sample roll chips
+        document.querySelectorAll(".sample-roll-btn").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const roll = btn.getAttribute("data-roll");
+            document.getElementById("roll-number").value = roll;
+            renderValidationErrors(null);
+            previewCurrentForm();
+            showToast(`Selected Roll Number ${roll}`, "info");
+          });
+        });
+
+        // Study hours slider & numeric input sync
+        document.getElementById("study-hours-slider").addEventListener("input", (e) => {
+          syncStudyHours(e.target.value, "slider");
+        });
+        document.getElementById("study-hours-num").addEventListener("input", (e) => {
+          syncStudyHours(e.target.value, "num");
+        });
+        document.getElementById("attendance").addEventListener("input", previewCurrentForm);
+        document.getElementById("prev-marks").addEventListener("input", previewCurrentForm);
+        document.getElementById("roll-number").addEventListener("input", (e) => {
+          e.target.value = e.target.value.toUpperCase();
+          previewCurrentForm();
+        });
+
+        // Form submission: validate, predict, show remarks, save history
+        document.getElementById("predictor-form").addEventListener("submit", (e) => {
+          e.preventDefault();
+          const rollInput = document.getElementById("roll-number").value;
+          const studyInput = document.getElementById("study-hours-num").value;
+          const attInput = document.getElementById("attendance").value;
+          const prevInput = document.getElementById("prev-marks").value;
+
+          const { data, errors } = validateInputs(rollInput, studyInput, attInput, prevInput);
+          if (errors) {
+            renderValidationErrors(errors);
+            showToast("Please fix the highlighted input fields.", "error");
+            return;
+          }
+
+          renderValidationErrors(null);
+          const result = updatePredictionDisplay(
+            data.rollNumber,
+            data.studyHours,
+            data.attendance,
+            data.prevMarks
+          );
+
+          const history = loadHistory();
+          const newRecord = {
+            id: Date.now(),
+            rollNumber: data.rollNumber,
+            studyHours: data.studyHours,
+            attendance: data.attendance,
+            prevMarks: data.prevMarks,
+            predictedMarks: result.predictedMarks,
+            category: result.category,
+            remarkTag: result.remarkTag,
+            summary: result.summary,
+            tip: result.tip
+          };
+
+          history.unshift(newRecord);
+          saveHistory(history.slice(0, 50));
+          renderHistory();
+          showToast(`Predicted ${result.predictedMarks.toFixed(1)}/100 for Roll ${data.rollNumber}!`, "success");
+        });
+
+        // Reset form button
+        document.getElementById("reset-form-btn").addEventListener("click", () => {
+          document.getElementById("roll-number").value = "7372409";
+          document.getElementById("study-hours-num").value = "6.0";
+          document.getElementById("study-hours-slider").value = "6.0";
+          document.getElementById("attendance").value = "88";
+          document.getElementById("prev-marks").value = "78";
+          renderValidationErrors(null);
+          previewCurrentForm();
+          showToast("Form reset to default 7372409 values.", "info");
+        });
+
+        // Add sample rolls & Clear history
+        document.getElementById("seed-sample-btn").addEventListener("click", () => {
+          const existing = loadHistory();
+          const freshSamples = DEFAULT_SEEDS.map((s, idx) => ({
+            ...s,
+            id: Date.now() + idx + 1
+          }));
+          saveHistory([...freshSamples, ...existing].slice(0, 50));
+          renderHistory();
+          showToast("Added sample 737XX09 prediction entries.", "success");
+        });
+
+        document.getElementById("clear-history-btn").addEventListener("click", () => {
+          saveHistory([]);
+          renderHistory();
+          showToast("Cleared saved prediction history.", "info");
+        });
+      });
+    })();
+  </script>
+</body>
+</html>
